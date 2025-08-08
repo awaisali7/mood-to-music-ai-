@@ -290,34 +290,63 @@ def main():
     if 'mood_detector' not in st.session_state:
         st.session_state.mood_detector = MoodDetector()
     
-    # Sidebar for Spotify credentials
+    # ================================
+    # 🔑 ADD YOUR SPOTIFY CREDENTIALS HERE
+    # ================================
+    SPOTIFY_CLIENT_ID = "b3053139bdb647a28cb076670a4f8b51"
+    SPOTIFY_CLIENT_SECRET = "a7344cdfc60646cb8f189f3cc8c9cdd7"
+    
+    # Auto-connect to Spotify on app start
+    if not st.session_state.spotify_api.is_token_valid():
+        if SPOTIFY_CLIENT_ID != "your_client_id_here" and SPOTIFY_CLIENT_SECRET != "your_client_secret_here":
+            with st.spinner("🔌 Connecting to Spotify..."):
+                success = st.session_state.spotify_api.get_access_token(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET)
+                if success:
+                    st.success("✅ Connected to Spotify!", icon="🎵")
+                else:
+                    st.error("❌ Failed to connect to Spotify. Check your credentials in the code.")
+        else:
+            st.error("🔑 Please add your Spotify credentials in the code!")
+            st.markdown("""
+            **To set up:**
+            1. Go to [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+            2. Create a new app
+            3. Copy your Client ID and Client Secret
+            4. Replace the credentials in the code (lines ~175-176)
+            """)
+    
+    # Sidebar for connection status
     with st.sidebar:
-        st.header("🔑 Spotify API Setup")
-        st.markdown("""
-        To use this app, you need Spotify API credentials:
-        1. Go to [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
-        2. Create a new app
-        3. Copy your Client ID and Client Secret
-        """)
-        
-        client_id = st.text_input("Client ID", type="password", help="Your Spotify Client ID")
-        client_secret = st.text_input("Client Secret", type="password", help="Your Spotify Client Secret")
-        
-        if st.button("🔌 Connect to Spotify"):
-            if client_id and client_secret:
-                with st.spinner("Connecting to Spotify..."):
-                    if st.session_state.spotify_api.get_access_token(client_id, client_secret):
-                        st.success("✅ Connected to Spotify!")
-                    else:
-                        st.error("❌ Failed to connect. Check your credentials.")
-            else:
-                st.error("Please enter both Client ID and Client Secret")
-        
-        # Show connection status
+        st.header("🎵 Spotify Status")
         if st.session_state.spotify_api.is_token_valid():
             st.success("🟢 Spotify Connected")
+            if st.button("🔄 Refresh Connection"):
+                st.session_state.spotify_api.get_access_token(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET)
+                st.rerun()
         else:
-            st.warning("🔴 Spotify Not Connected")
+            st.error("🔴 Spotify Not Connected")
+        
+        st.markdown("---")
+        st.header("📝 About")
+        st.markdown("""
+        **How it works:**
+        1. Describe your mood
+        2. AI detects your emotion
+        3. Spotify finds matching songs
+        4. Enjoy your personalized playlist!
+        """)
+        
+        st.header("🎭 Supported Moods")
+        st.markdown("""
+        - 😊 Happy / Joyful
+        - 😢 Sad / Melancholy  
+        - 😠 Angry / Frustrated
+        - 😌 Calm / Peaceful
+        - ⚡ Energetic / Pumped
+        - ❤️ Romantic / Loving
+        - 😴 Tired / Sleepy
+        - 🌅 Nostalgic / Reflective
+        """)
     
     # Main app interface
     col1, col2 = st.columns([2, 3])
