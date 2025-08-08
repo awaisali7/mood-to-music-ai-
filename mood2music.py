@@ -12,7 +12,7 @@ st.set_page_config(
     page_title="Mood2Music 🎵",
     page_icon="🎵",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 class MoodDetector:
@@ -248,47 +248,125 @@ class SpotifyAPI:
             st.error(f"Fallback method failed: {str(e)}")
             return []
 
-def display_track(track: Dict, index: int):
-    """Display a single track in the playlist"""
+def display_track_beautiful(track: Dict, index: int):
+    """Display a single track with beautiful styling"""
     try:
-        col1, col2 = st.columns([1, 4])
+        # Create beautiful track card
+        st.markdown(f"""
+        <div class="track-card">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="flex-shrink: 0;">
+                    <img src="{track.get('album', {}).get('images', [{}])[0].get('url', '')}" 
+                         style="width: 80px; height: 80px; border-radius: 10px; object-fit: cover;" />
+                </div>
+                <div style="flex-grow: 1;">
+                    <h4 style="margin: 0; color: #2c3e50;">🎵 {track.get('name', 'Unknown Track')}</h4>
+                    <p style="margin: 0.5rem 0; color: #34495e; font-weight: 500;">
+                        👤 {', '.join([artist['name'] for artist in track.get('artists', [])])}
+                    </p>
+                    <p style="margin: 0; color: #7f8c8d;">
+                        💿 {track.get('album', {}).get('name', 'Unknown Album')}
+                    </p>
+                    <div style="margin-top: 0.5rem;">
+                        <a href="{track.get('external_urls', {}).get('spotify', '#')}" 
+                           target="_blank" 
+                           style="background: #1DB954; color: white; padding: 0.3rem 0.8rem; 
+                                  border-radius: 20px; text-decoration: none; font-size: 0.9rem;">
+                            🎧 Play on Spotify
+                        </a>
+                    </div>
+                </div>
+                <div style="flex-shrink: 0; font-size: 1.5rem; color: #e74c3c; font-weight: bold;">
+                    #{index}
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
         
-        with col1:
-            # Display album cover
-            if track.get('album', {}).get('images'):
-                image_url = track['album']['images'][0]['url']
-                st.image(image_url, width=80)
+        st.markdown("<br>", unsafe_allow_html=True)
         
-        with col2:
-            # Track info
-            track_name = track.get('name', 'Unknown Track')
-            artists = ', '.join([artist['name'] for artist in track.get('artists', [])])
-            album_name = track.get('album', {}).get('name', 'Unknown Album')
-            
-            st.write(f"**{index}. {track_name}**")
-            st.write(f"👤 {artists}")
-            st.write(f"💿 {album_name}")
-            
-            # Add Spotify link if available
-            if track.get('external_urls', {}).get('spotify'):
-                st.markdown(f"[🎵 Listen on Spotify]({track['external_urls']['spotify']})")
-            
-            st.divider()
-            
     except Exception as e:
         st.error(f"Error displaying track: {str(e)}")
 
 def main():
-    # App header
-    st.title("🎵 Mood2Music")
-    st.markdown("### AI-Powered Mood-to-Music Playlist Generator")
-    st.markdown("Tell me how you're feeling, and I'll create the perfect playlist for your mood!")
+    # Custom CSS for beautiful styling
+    st.markdown("""
+    <style>
+    .main-header {
+        text-align: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+        color: white;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .mood-card {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        padding: 1.5rem;
+        border-radius: 15px;
+        margin: 1rem 0;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        border: none;
+    }
+    .playlist-header {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        padding: 1rem;
+        border-radius: 15px;
+        color: white;
+        text-align: center;
+        margin-bottom: 1rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    .track-card {
+        background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        padding: 1rem;
+        border-radius: 12px;
+        margin: 0.5rem 0;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        border-left: 5px solid #ff6b6b;
+    }
+    .mood-button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 25px;
+        margin: 0.2rem;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        transition: all 0.3s ease;
+    }
+    .mood-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+    .stTextArea > div > div > textarea {
+        border-radius: 15px;
+        border: 2px solid #e0e0e0;
+        padding: 1rem;
+    }
+    .connection-status {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        background: #4CAF50;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        z-index: 999;
+    }
+    </style>
+    """, unsafe_allow_html=True)
     
-    # Initialize session state
-    if 'spotify_api' not in st.session_state:
-        st.session_state.spotify_api = SpotifyAPI()
-    if 'mood_detector' not in st.session_state:
-        st.session_state.mood_detector = MoodDetector()
+    # Beautiful header
+    st.markdown("""
+    <div class="main-header">
+        <h1>🎵 Mood2Music</h1>
+        <h3>AI-Powered Musical Journey Based on Your Emotions</h3>
+        <p>✨ Discover the perfect soundtrack for your soul ✨</p>
+    </div>
+    """, unsafe_allow_html=True)
     
     # ================================
     # 🔑 ADD YOUR SPOTIFY CREDENTIALS HERE
@@ -296,152 +374,137 @@ def main():
     SPOTIFY_CLIENT_ID = "b3053139bdb647a28cb076670a4f8b51"
     SPOTIFY_CLIENT_SECRET = "a7344cdfc60646cb8f189f3cc8c9cdd7"
     
-    # Auto-connect to Spotify on app start
+    # Initialize session state
+    if 'spotify_api' not in st.session_state:
+        st.session_state.spotify_api = SpotifyAPI()
+    if 'mood_detector' not in st.session_state:
+        st.session_state.mood_detector = MoodDetector()
+    
+    # Auto-connect to Spotify
     if not st.session_state.spotify_api.is_token_valid():
         if SPOTIFY_CLIENT_ID != "your_client_id_here" and SPOTIFY_CLIENT_SECRET != "your_client_secret_here":
             with st.spinner("🔌 Connecting to Spotify..."):
                 success = st.session_state.spotify_api.get_access_token(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET)
-                if success:
-                    st.success("✅ Connected to Spotify!", icon="🎵")
-                else:
+                if not success:
                     st.error("❌ Failed to connect to Spotify. Check your credentials in the code.")
         else:
             st.error("🔑 Please add your Spotify credentials in the code!")
-            st.markdown("""
-            **To set up:**
-            1. Go to [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
-            2. Create a new app
-            3. Copy your Client ID and Client Secret
-            4. Replace the credentials in the code (lines ~175-176)
-            """)
     
-    # Sidebar for connection status
-    with st.sidebar:
-        st.header("🎵 Spotify Status")
-        if st.session_state.spotify_api.is_token_valid():
-            st.success("🟢 Spotify Connected")
-            if st.button("🔄 Refresh Connection"):
-                st.session_state.spotify_api.get_access_token(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET)
-                st.rerun()
-        else:
-            st.error("🔴 Spotify Not Connected")
-        
-        st.markdown("---")
-        st.header("📝 About")
-        st.markdown("""
-        **How it works:**
-        1. Describe your mood
-        2. AI detects your emotion
-        3. Spotify finds matching songs
-        4. Enjoy your personalized playlist!
-        """)
-        
-        st.header("🎭 Supported Moods")
-        st.markdown("""
-        - 😊 Happy / Joyful
-        - 😢 Sad / Melancholy  
-        - 😠 Angry / Frustrated
-        - 😌 Calm / Peaceful
-        - ⚡ Energetic / Pumped
-        - ❤️ Romantic / Loving
-        - 😴 Tired / Sleepy
-        - 🌅 Nostalgic / Reflective
-        """)
+    # Connection status indicator
+    if st.session_state.spotify_api.is_token_valid():
+        st.markdown('<div class="connection-status">🟢 Spotify Connected</div>', unsafe_allow_html=True)
     
-    # Main app interface
-    col1, col2 = st.columns([2, 3])
-    
-    with col1:
-        st.header("💭 How are you feeling?")
-        
-        # Mood input
-        mood_text = st.text_area(
-            "Describe your current mood:",
-            placeholder="e.g., I feel happy and energetic today!\nI'm a bit sad and want something mellow...",
-            height=120
-        )
-        
-        # Quick mood buttons
-        st.markdown("**Or choose a quick mood:**")
-        mood_buttons = st.columns(4)
-        quick_moods = ["😊 Happy", "😢 Sad", "😠 Angry", "😌 Calm", "⚡ Energetic", "❤️ Romantic", "😴 Tired", "🌅 Nostalgic"]
-        
-        for i, mood_btn in enumerate(quick_moods):
-            if i < 4:
-                col = mood_buttons[i]
-            else:
-                col = mood_buttons[i-4]
-            
-            if col.button(mood_btn, key=f"mood_{i}"):
-                mood_text = mood_btn.split(' ', 1)[1].lower()
-        
-        # Generate playlist button
-        generate_playlist = st.button("🎵 Generate My Playlist!", type="primary")
+    # Main content in beautiful layout
+    col1, col2, col3 = st.columns([1, 2, 1])
     
     with col2:
-        st.header("🎶 Your Personalized Playlist")
+        st.markdown('<div class="mood-card">', unsafe_allow_html=True)
+        st.markdown("### 💭 How are you feeling right now?")
         
-        if generate_playlist:
-            if not mood_text.strip():
-                st.warning("Please describe your mood first!")
-            elif not st.session_state.spotify_api.is_token_valid():
-                st.error("Please connect to Spotify first using the sidebar!")
-            else:
-                with st.spinner("Analyzing your mood and finding perfect tracks..."):
-                    # Detect mood
-                    detected_mood, mood_features = st.session_state.mood_detector.detect_mood(mood_text)
-                    
-                    # Display detected mood
-                    st.info(f"🎯 **Detected Mood:** {detected_mood.title()}")
-                    
-                    # Get recommendations
-                    recommendations = st.session_state.spotify_api.get_recommendations(
-                        mood_features, limit=15
-                    )
-                    
-                    if recommendations:
-                        st.success(f"🎉 Found {len(recommendations)} perfect tracks for you!")
-                        
-                        # Display mood characteristics
-                        with st.expander("🔍 Mood Analysis Details"):
-                            col_a, col_b = st.columns(2)
-                            with col_a:
-                                st.metric("Happiness", f"{mood_features.get('valence', 0.5):.1f}")
-                                st.metric("Energy", f"{mood_features.get('energy', 0.5):.1f}")
-                            with col_b:
-                                st.metric("Danceability", f"{mood_features.get('danceability', 0.5):.1f}")
-                                st.metric("Tempo", f"{mood_features.get('tempo', 100):.0f} BPM")
-                        
-                        st.markdown("---")
-                        
-                        # Display playlist
-                        for i, track in enumerate(recommendations, 1):
-                            display_track(track, i)
-                    else:
-                        st.error("Sorry, couldn't find recommendations. Try again!")
-        else:
-            # Show placeholder content
-            st.info("🎭 Enter your mood above to get started!")
-            st.markdown("""
-            **Examples of mood descriptions:**
-            - "I'm feeling super happy and want to dance!"
-            - "Having a rough day, need something calming"
-            - "Feeling nostalgic about old memories"
-            - "Need motivation for my workout"
-            - "In a romantic mood tonight"
-            """)
+        # Initialize selected mood in session state
+        if 'selected_mood' not in st.session_state:
+            st.session_state.selected_mood = ""
+        
+        # Beautiful quick mood buttons
+        st.markdown("### 🎭 Quick Mood Selection")
+        
+        # Create mood buttons in a grid
+        mood_cols = st.columns(4)
+        quick_moods = [
+            ("😊", "Happy", "happy energetic joyful"),
+            ("😢", "Melancholy", "sad melancholy blue"),
+            ("😠", "Intense", "angry intense powerful"),
+            ("😌", "Peaceful", "calm peaceful relaxed"),
+            ("⚡", "Energetic", "energetic pumped motivated"),
+            ("❤️", "Romantic", "romantic love intimate"),
+            ("😴", "Sleepy", "tired sleepy mellow"),
+            ("🌅", "Nostalgic", "nostalgic memories past")
+        ]
+        
+        for i, (emoji, label, mood_desc) in enumerate(quick_moods):
+            col = mood_cols[i % 4]
+            if col.button(f"{emoji} {label}", key=f"mood_{i}", help=f"Set mood to {label.lower()}"):
+                st.session_state.selected_mood = mood_desc
+                st.rerun()
+        
+        # Mood input with beautiful styling - use selected mood as default
+        default_mood = st.session_state.selected_mood if st.session_state.selected_mood else ""
+        mood_text = st.text_area(
+            "",
+            value=default_mood,
+            placeholder="Express your emotions... 🌟\n\n💡 Examples:\n• I'm feeling super energetic and want to dance!\n• Having a melancholy evening, need something soothing\n• Feeling nostalgic about summer memories\n• Need motivation for my workout session",
+            height=150,
+            key="mood_input"
+        )
+        st.markdown('</div>', unsafe_allow_html=True)
+        
+        # Beautiful generate button
+        st.markdown("<br>", unsafe_allow_html=True)
+        generate_playlist = st.button(
+            "🎵 Create My Perfect Playlist",
+            type="primary",
+            use_container_width=True,
+            help="Generate a personalized playlist based on your mood"
+        )
     
-    # Footer
+    # Playlist display area
+    if generate_playlist or st.session_state.get('show_playlist', False):
+        if not mood_text.strip():
+            st.warning("✨ Please share your mood first to create the perfect playlist!")
+        elif not st.session_state.spotify_api.is_token_valid():
+            st.error("🔌 Spotify connection required!")
+        else:
+            st.session_state.show_playlist = True
+            
+            with st.spinner("🎨 Analyzing your mood and curating the perfect musical experience..."):
+                # Detect mood
+                detected_mood, mood_features = st.session_state.mood_detector.detect_mood(mood_text)
+                
+                # Beautiful mood display
+                st.markdown(f"""
+                <div class="playlist-header">
+                    <h2>🎯 Detected Mood: {detected_mood.title()}</h2>
+                    <p>Crafting your personalized musical journey...</p>
+                </div>
+                """, unsafe_allow_html=True)
+                
+                # Get recommendations
+                recommendations = st.session_state.spotify_api.get_recommendations(
+                    mood_features, limit=15
+                )
+                
+                if recommendations:
+                    # Success message with mood analysis
+                    col_a, col_b, col_c = st.columns(3)
+                    with col_a:
+                        st.metric("🎭 Happiness Level", f"{mood_features.get('valence', 0.5):.1f}", help="How positive the mood is")
+                    with col_b:
+                        st.metric("⚡ Energy Level", f"{mood_features.get('energy', 0.5):.1f}", help="How energetic the mood is")
+                    with col_c:
+                        st.metric("🎵 Tempo", f"{mood_features.get('tempo', 100):.0f} BPM", help="Beats per minute")
+                    
+                    st.markdown(f"""
+                    <div style="text-align: center; padding: 1rem; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); border-radius: 15px; margin: 1rem 0;">
+                        <h3>🎉 Found {len(recommendations)} Perfect Tracks For You!</h3>
+                        <p>Your mood-matched playlist is ready ✨</p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    
+                    # Display playlist in beautiful cards
+                    for i, track in enumerate(recommendations, 1):
+                        display_track_beautiful(track, i)
+                else:
+                    st.error("🎵 Couldn't find the perfect tracks this time. Try describing your mood differently!")
+    
+    # Beautiful footer
     st.markdown("---")
-    st.markdown(
-        """
-        <div style='text-align: center; color: #666;'>
-        Made with ❤️ using Streamlit and Spotify Web API<br>
-        🎵 Discover new music based on your emotions!
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <div style='text-align: center; padding: 2rem; background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); border-radius: 20px; margin-top: 2rem;'>
+        <h4>🎵 Mood2Music</h4>
+        <p>Powered by AI ❤️ Spotify Web API | Discover new music through emotions</p>
+        <p><em>"Music is the universal language of emotions"</em> 🌟</p>
+    </div>
+    """, unsafe_allow_html=True)
 
 if __name__ == "__main__":
     main()
